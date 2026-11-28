@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { track } from "@vercel/analytics";
 import {
   Clock,
   CheckCircle2,
@@ -121,8 +122,9 @@ export default function App() {
     );
   };
 
-  const applyPreset = (presetIds) => {
-    setWatchedIds(presetIds);
+  const applyPreset = (preset) => {
+    setWatchedIds(preset.watchedIds);
+    track("preset_applied", { preset: preset.id });
   };
 
   const shareUrl = buildShareUrl(watchedIds);
@@ -322,7 +324,7 @@ export default function App() {
                 {PRESETS.map((preset) => (
                   <button
                     key={preset.id}
-                    onClick={() => applyPreset(preset.watchedIds)}
+                    onClick={() => applyPreset(preset)}
                     className="group flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border border-slate-800/90 bg-slate-950/60 px-3.5 py-2.5 text-left transition hover:border-emerald-400/45 hover:bg-slate-900 active:scale-[0.99]"
                   >
                     <div>

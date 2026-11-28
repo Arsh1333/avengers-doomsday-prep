@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { toPng } from "html-to-image";
+import { track } from "@vercel/analytics";
 import { Download, Share2, Check, X, ShieldCheck } from "lucide-react";
 import { formatRuntime, getClearanceRank } from "../utils/planner";
 import AvengersEmblem from "./AvengersEmblem";
@@ -35,6 +36,7 @@ export default function ReadinessCard({
       link.download = `avengers-doomsday-readiness-${plan.readinessScore}.png`;
       link.href = dataUrl;
       link.click();
+      track("card_downloaded", { score: plan.readinessScore });
     } catch (err) {
       console.error("Failed to generate image:", err);
     } finally {
@@ -44,6 +46,7 @@ export default function ReadinessCard({
 
   const handleCopyLink = async () => {
     await navigator.clipboard.writeText(shareUrl);
+    track("plan_link_copied", { score: plan.readinessScore });
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
