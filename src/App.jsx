@@ -19,6 +19,8 @@ import {
   Shield,
   Radar,
   Layers,
+  Tv,
+  HelpCircle,
 } from "lucide-react";
 import { TITLES, PRESETS } from "./data/titles";
 import {
@@ -34,6 +36,7 @@ import {
 import ReadinessCard from "./components/ReadinessCard";
 import AvengersEmblem from "./components/AvengersEmblem";
 import DoomsdayCountdown from "./components/DoomsdayCountdown";
+import { ScreenGuide, LoreFaq } from "./components/GuideAndFaq";
 
 const STORAGE_KEY = "doomsday_prep_watched_v1";
 const SETTINGS_STORAGE_KEY = "doomsday_prep_settings_v1";
@@ -546,11 +549,11 @@ export default function App() {
 
             {/* Tabs + Lists */}
             <div className="order-4 space-y-4">
-              {/* Navigation Tabs: Single-row 3-col segmented control on mobile */}
-              <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-800/90 bg-slate-900/75 p-1 sm:flex sm:w-fit sm:gap-1.5 sm:border-0 sm:border-b sm:border-slate-800/90 sm:rounded-none sm:bg-transparent sm:p-0 sm:pb-3">
+              {/* Navigation Tabs: Swipeable on mobile, clean wrap on desktop */}
+              <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-slate-800/90 pb-3 sm:flex-wrap">
                 <button
                   onClick={() => setActiveTab("queue")}
-                  className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${
+                  className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${
                     activeTab === "queue"
                       ? "border border-emerald-400/35 bg-emerald-500/15 text-emerald-300"
                       : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
@@ -567,7 +570,7 @@ export default function App() {
 
                 <button
                   onClick={() => setActiveTab("lore")}
-                  className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${
+                  className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${
                     activeTab === "lore"
                       ? "border border-amber-400/35 bg-amber-500/15 text-amber-300"
                       : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
@@ -584,7 +587,7 @@ export default function App() {
 
                 <button
                   onClick={() => setActiveTab("all")}
-                  className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${
+                  className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${
                     activeTab === "all"
                       ? "border border-sky-400/35 bg-sky-500/15 text-sky-300"
                       : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
@@ -595,6 +598,30 @@ export default function App() {
                   <span className="hidden sm:inline">
                     All Titles ({TITLES.length})
                   </span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab("screens")}
+                  className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${
+                    activeTab === "screens"
+                      ? "border border-emerald-400/35 bg-emerald-500/15 text-emerald-300"
+                      : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
+                  }`}
+                >
+                  <Tv className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                  Best Screens
+                </button>
+
+                <button
+                  onClick={() => setActiveTab("faq")}
+                  className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${
+                    activeTab === "faq"
+                      ? "border border-emerald-400/35 bg-emerald-500/15 text-emerald-300"
+                      : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
+                  }`}
+                >
+                  <HelpCircle className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                  Lore FAQ
                 </button>
               </div>
 
@@ -742,6 +769,9 @@ export default function App() {
                       onToggle={toggleWatched}
                     />
                   ))}
+
+                {activeTab === "screens" && <ScreenGuide />}
+                {activeTab === "faq" && <LoreFaq />}
               </main>
             </div>
           </div>
