@@ -14,9 +14,11 @@ const TIER_ORDER = {
  * Returns whole days left until the chosen release date (minimum 1 so pacing math stays safe).
  */
 export function getDaysUntilRelease(releaseDateStr = "2026-12-17", now = new Date()) {
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
     const target = new Date(`${releaseDateStr}T00:00:00`);
-    const diffMs = target.getTime() - now.getTime();
-    const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    const diffMs = target.getTime() - today.getTime();
+    const days = Math.round(diffMs / (1000 * 60 * 60 * 24));
     return Math.max(1, days);
 }
 
@@ -163,4 +165,47 @@ export function parseWatchedFromUrl(validIds) {
         .split(",")
         .map((n) => Number(n))
         .filter((n) => !Number.isNaN(n) && validSet.has(n));
+}
+
+/**
+ * Spreads the watchQueue across actual calendar dates between today and the night before release.
+ */
+export function buildWatchSchedule(watchQueue, releaseDateStr = "2026-12-17", now = new Date()) {
+    const count = watchQueue.length;
+    if (count === 0) return [];
+
+    const daysLeft = getDaysUntilRelease(releaseDateStr, now);
+    // Keep the last scheduled movie at least 1 day before release when possible
+    const usableDays = Math.max(1, daysLeft - 1);
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+
+    return watchQueue.map((item, index) => {
+        const dayOffset = Math.floor((index * usableDays) / count);
+        const targetDate = new Date(today);
+        targetDate.setDate(today.getDate() + dayOffset);
+
+        let dateLabel;
+        if (dayOffset === 0) {
+            dateLabel = "Tonight";
+        } else if (dayOffset === 1) {
+            dateLabel = "Tomorrow";
+        } else {
+            dateLabel = targetDate.toLocaleDateString("en-US", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+            });
+        }
+
+        return {
+            ...item,
+            dateLabel,
+            fullDate: targetDate.toLocaleDateString("en-US", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+            }),
+        };
+    });
 }

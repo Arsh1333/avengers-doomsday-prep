@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { track } from "@vercel/analytics";
-import { Analytics } from '@vercel/analytics/react';
 import {
   Clock,
   CheckCircle2,
@@ -13,6 +12,10 @@ import {
   Play,
   ChevronDown,
   ChevronUp,
+  Users,
+  Calendar,
+  List,
+  X,
   Shield,
   Radar,
   Layers,
@@ -20,6 +23,8 @@ import {
 import { TITLES, PRESETS } from "./data/titles";
 import {
   buildPlan,
+  buildWatchSchedule,
+  calculateReadiness,
   formatRuntime,
   buildShareUrl,
   parseWatchedFromUrl,
@@ -31,6 +36,7 @@ import AvengersEmblem from "./components/AvengersEmblem";
 import DoomsdayCountdown from "./components/DoomsdayCountdown";
 
 const STORAGE_KEY = "doomsday_prep_watched_v1";
+const SETTINGS_STORAGE_KEY = "doomsday_prep_settings_v1";
 
 const TIER_STYLES = {
   essential: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
@@ -56,11 +62,8 @@ const CLEARANCE_BADGE_STYLES = {
 const FACTIONS = ["All", "Avengers", "Multiverse", "X-Men", "Fantastic Four"];
 
 export default function App() {
+  // Always load the user's own progress from localStorage
   const [watchedIds, setWatchedIds] = useState(() => {
-    const validIds = TITLES.map((t) => t.id);
-    const fromUrl = parseWatchedFromUrl(validIds);
-    if (fromUrl) return fromUrl;
-
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) return JSON.parse(saved);
@@ -70,9 +73,34 @@ export default function App() {
     return [];
   });
 
-  const [hoursPerWeek, setHoursPerWeek] = useState(6);
-  const [releaseDate, setReleaseDate] = useState("2026-12-17");
+  // Load friend's progress separately if opened via a shared ?w=... link
+  const [friendWatchedIds, setFriendWatchedIds] = useState(() => {
+    const validIds = TITLES.map((t) => t.id);
+    return parseWatchedFromUrl(validIds);
+  });
+
+  const [hoursPerWeek, setHoursPerWeek] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || "{}");
+      if (typeof saved.hoursPerWeek === "number") return saved.hoursPerWeek;
+    } catch {
+      // ignore storage errors
+    }
+    return 6;
+  });
+  const [releaseDate, setReleaseDate] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || "{}");
+      if (saved.releaseDate === "2026-12-17" || saved.releaseDate === "2026-12-18") {
+        return saved.releaseDate;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return "2026-12-17";
+  });
   const [activeTab, setActiveTab] = useState("queue"); // "queue" | "lore" | "all"
+  const [queueView, setQueueView] = useState("schedule"); // "schedule" | "list"
   const [factionFilter, setFactionFilter] = useState("All");
   const [showShareModal, setShowShareModal] = useState(false);
   const [mobilePresetsOpen, setMobilePresetsOpen] = useState(
@@ -81,10 +109,22 @@ export default function App() {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setNowMs(Date.now());
-    }, 1000);
-    return () => clearInterval(timer);
+    const syncTime = () => setNowMs(Date.now());
+    const timer = setInterval(syncTime, 1000);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        syncTime();
+      }
+    };
+
+    window.addEventListener("focus", syncTime);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", syncTime);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -95,7 +135,26 @@ export default function App() {
     }
   }, [watchedIds]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        SETTINGS_STORAGE_KEY,
+        JSON.stringify({ hoursPerWeek, releaseDate })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [hoursPerWeek, releaseDate]);
+
   const now = useMemo(() => new Date(nowMs), [nowMs]);
+  const todayYear = now.getFullYear();
+  const todayMonth = now.getMonth();
+  const todayDateNum = now.getDate();
+
+  const currentDay = useMemo(
+    () => new Date(todayYear, todayMonth, todayDateNum),
+    [todayYear, todayMonth, todayDateNum]
+  );
 
   const countdown = useMemo(
     () => getCountdownUntilRelease(releaseDate, now),
@@ -103,9 +162,39 @@ export default function App() {
   );
 
   const plan = useMemo(
-    () => buildPlan(TITLES, watchedIds, hoursPerWeek, releaseDate, now),
-    [watchedIds, hoursPerWeek, releaseDate, now]
+    () => buildPlan(TITLES, watchedIds, hoursPerWeek, releaseDate, currentDay),
+    [watchedIds, hoursPerWeek, releaseDate, currentDay]
   );
+
+  const scheduledQueue = useMemo(
+    () => buildWatchSchedule(plan.watchQueue, releaseDate, currentDay),
+    [plan.watchQueue, releaseDate, currentDay]
+  );
+
+  const friendComparison = useMemo(() => {
+    if (!friendWatchedIds) return null;
+
+    const mySet = new Set(watchedIds);
+    const friendSet = new Set(friendWatchedIds);
+    const friendScore = calculateReadiness(TITLES, friendWatchedIds);
+
+    const watchTogether = TITLES.filter(
+      (t) => !mySet.has(t.id) && !friendSet.has(t.id)
+    );
+
+    return {
+      friendScore,
+      friendCount: friendWatchedIds.length,
+      watchTogether,
+    };
+  }, [friendWatchedIds, watchedIds]);
+
+  const dismissFriendCompare = () => {
+    setFriendWatchedIds(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("w");
+    window.history.replaceState({}, "", url.toString());
+  };
 
   const clearance = useMemo(
     () => getClearanceRank(plan.readinessScore),
@@ -192,6 +281,66 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        {/* Compare with a Friend Banner */}
+        {friendComparison && (
+          <section className="mb-5 rounded-2xl border border-indigo-400/40 bg-indigo-950/35 p-4 shadow-[0_14px_32px_-20px_rgba(99,102,241,0.45)] sm:mb-6 sm:p-5">
+            <div className="mb-2.5 flex items-start justify-between gap-3">
+              <div className="inline-flex items-center gap-2 font-mono-hud text-xs font-bold tracking-wider text-indigo-300 uppercase">
+                <Users className="h-4 w-4" />
+                Friend Comparison ({friendComparison.friendCount} watched)
+              </div>
+              <button
+                onClick={dismissFriendCompare}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
+                aria-label="Close friend comparison"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-200">
+              Your friend is{" "}
+              <span className="font-bold text-indigo-300">
+                {friendComparison.friendScore}% ready
+              </span>{" "}
+              vs. your{" "}
+              <span className="font-bold text-emerald-400">
+                {plan.readinessScore}%
+              </span>
+              .
+            </p>
+
+            {friendComparison.watchTogether.length > 0 ? (
+              <div className="mt-3 rounded-xl border border-indigo-400/20 bg-black/35 p-3.5">
+                <p className="mb-2 text-xs font-semibold text-slate-400">
+                  You both still need to watch (
+                  {friendComparison.watchTogether.length}) — plan a watch party:
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {friendComparison.watchTogether.slice(0, 5).map((item) => (
+                    <span
+                      key={item.id}
+                      className="rounded-md border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-1 text-xs font-medium text-indigo-200"
+                    >
+                      {item.title}
+                    </span>
+                  ))}
+                  {friendComparison.watchTogether.length > 5 && (
+                    <span className="px-2 py-1 text-xs text-slate-400">
+                      +{friendComparison.watchTogether.length - 5} more
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-emerald-300">
+                Zero overlap left—between the two of you, every title is
+                covered!
+              </p>
+            )}
+          </section>
+        )}
 
         {/* Mobile-First Ordered Grid -> Sticky 2-Column Desktop Layout */}
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
@@ -489,14 +638,78 @@ export default function App() {
                         </p>
                       </div>
                     ) : (
-                      plan.watchQueue.map((item) => (
-                        <TitleRow
-                          key={item.id}
-                          item={item}
-                          watched={false}
-                          onToggle={toggleWatched}
-                        />
-                      ))
+                      <>
+                        {/* Schedule vs List Toggle */}
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs text-slate-400">
+                            {queueView === "schedule"
+                              ? `Auto-paced from ${currentDay.toLocaleDateString("en-US", { month: "short", day: "numeric" })} until release eve`
+                              : "Ordered by priority and story chronology"}
+                          </p>
+                          <div className="inline-flex rounded-lg border border-slate-800 bg-slate-900/90 p-0.5">
+                            <button
+                              onClick={() => setQueueView("schedule")}
+                              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                                queueView === "schedule"
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : "text-slate-400 hover:text-slate-200"
+                              }`}
+                            >
+                              <Calendar className="h-3.5 w-3.5" />
+                              Schedule
+                            </button>
+                            <button
+                              onClick={() => setQueueView("list")}
+                              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                                queueView === "list"
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : "text-slate-400 hover:text-slate-200"
+                              }`}
+                            >
+                              <List className="h-3.5 w-3.5" />
+                              List
+                            </button>
+                          </div>
+                        </div>
+
+                        {queueView === "schedule" ? (
+                          <div className="space-y-3">
+                            {scheduledQueue.map((item) => (
+                              <div
+                                key={item.id}
+                                className="flex flex-col gap-1.5 sm:flex-row sm:items-stretch sm:gap-3"
+                              >
+                                <div className="flex shrink-0 items-center justify-between rounded-xl border border-slate-800/90 bg-slate-900/80 px-3.5 py-2 sm:w-28 sm:flex-col sm:justify-center sm:text-center">
+                                  <span className="font-mono-hud text-xs font-bold text-emerald-400">
+                                    {item.dateLabel}
+                                  </span>
+                                  {item.dateLabel !== item.fullDate && (
+                                    <span className="text-[11px] text-slate-400">
+                                      {item.fullDate}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <TitleRow
+                                    item={item}
+                                    watched={false}
+                                    onToggle={toggleWatched}
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          plan.watchQueue.map((item) => (
+                            <TitleRow
+                              key={item.id}
+                              item={item}
+                              watched={false}
+                              onToggle={toggleWatched}
+                            />
+                          ))
+                        )}
+                      </>
                     )}
                   </>
                 )}
@@ -701,7 +914,6 @@ function LoreCard({ item, onToggle }) {
           </li>
         ))}
       </ul>
-            <Analytics />
     </div>
   );
 }
