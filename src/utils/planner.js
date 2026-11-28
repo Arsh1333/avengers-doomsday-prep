@@ -1,0 +1,166 @@
+const TIER_WEIGHTS = {
+    essential: 3,
+    high: 2,
+    optional: 1,
+};
+
+const TIER_ORDER = {
+    essential: 0,
+    high: 1,
+    optional: 2,
+};
+
+/**
+ * Returns whole days left until the chosen release date (minimum 1 so pacing math stays safe).
+ */
+export function getDaysUntilRelease(releaseDateStr = "2026-12-17", now = new Date()) {
+    const target = new Date(`${releaseDateStr}T00:00:00`);
+    const diffMs = target.getTime() - now.getTime();
+    const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    return Math.max(1, days);
+}
+
+/**
+ * Returns live countdown breakdown (days, hours, minutes, seconds) until release.
+ */
+export function getCountdownUntilRelease(releaseDateStr = "2026-12-17", now = new Date()) {
+    const target = new Date(`${releaseDateStr}T00:00:00`);
+    const totalMs = Math.max(0, target.getTime() - now.getTime());
+
+    const days = Math.floor(totalMs / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((totalMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((totalMs % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((totalMs % (1000 * 60)) / 1000);
+
+    return {
+        totalMs,
+        days,
+        hours,
+        minutes,
+        seconds,
+        isReleased: totalMs === 0,
+    };
+}
+
+/**
+ * Maps readiness score to an Avengers Initiative clearance rank.
+ */
+export function getClearanceRank(readinessScore) {
+    if (readinessScore >= 100) {
+        return { code: "OMEGA", label: "Earth's Mightiest", tone: "emerald", nextAt: null, nextLabel: null };
+    }
+    if (readinessScore >= 75) {
+        return { code: "LEVEL 7", label: "Senior Avenger", tone: "cyan", nextAt: 100, nextLabel: "OMEGA" };
+    }
+    if (readinessScore >= 45) {
+        return { code: "LEVEL 4", label: "Field Operative", tone: "amber", nextAt: 75, nextLabel: "LEVEL 7" };
+    }
+    if (readinessScore >= 15) {
+        return { code: "LEVEL 2", label: "Initiative Recruit", tone: "sky", nextAt: 45, nextLabel: "LEVEL 4" };
+    }
+    return { code: "STANDBY", label: "Civilian Protocol", tone: "zinc", nextAt: 15, nextLabel: "LEVEL 2" };
+}
+
+/**
+ * Weighted readiness percentage (Essential titles count 3x, High 2x, Optional 1x).
+ */
+export function calculateReadiness(titles, watchedIds) {
+    const watchedSet = new Set(watchedIds);
+    let earned = 0;
+    let total = 0;
+
+    for (const item of titles) {
+        const weight = TIER_WEIGHTS[item.tier] || 1;
+        total += weight;
+        if (watchedSet.has(item.id)) {
+            earned += weight;
+        }
+    }
+
+    return total === 0 ? 0 : Math.round((earned / total) * 100);
+}
+
+/**
+ * Splits unwatched titles into:
+ * - watchQueue: fits within the user's remaining time budget (prioritizing Essential -> High -> Optional)
+ * - skipAndRead: overflows the budget, routed to 30-Second Lore Cards
+ */
+export function buildPlan(titles, watchedIds, hoursPerWeek, releaseDateStr = "2026-12-17", now = new Date()) {
+    const watchedSet = new Set(watchedIds);
+    const daysLeft = getDaysUntilRelease(releaseDateStr, now);
+    const availableMins = Math.round((daysLeft / 7) * hoursPerWeek * 60);
+
+    const unwatched = titles
+        .filter((t) => !watchedSet.has(t.id))
+        .sort((a, b) => {
+            const tierDiff = TIER_ORDER[a.tier] - TIER_ORDER[b.tier];
+            if (tierDiff !== 0) return tierDiff;
+            return a.year - b.year;
+        });
+
+    const watchQueue = [];
+    const skipAndRead = [];
+    let queueMins = 0;
+
+    for (const item of unwatched) {
+        if (queueMins + item.runtimeMins <= availableMins) {
+            watchQueue.push(item);
+            queueMins += item.runtimeMins;
+        } else {
+            skipAndRead.push(item);
+        }
+    }
+
+    const totalRemainingMins = unwatched.reduce((sum, item) => sum + item.runtimeMins, 0);
+
+    return {
+        daysLeft,
+        availableMins,
+        watchQueue,
+        skipAndRead,
+        queueMins,
+        totalRemainingMins,
+        readinessScore: calculateReadiness(titles, watchedIds),
+        unwatchedCount: unwatched.length,
+    };
+}
+
+/**
+ * Formats minutes into readable hours/minutes (e.g., 149 -> "2h 29m").
+ */
+export function formatRuntime(mins) {
+    if (mins <= 0) return "0m";
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h === 0) return `${m}m`;
+    if (m === 0) return `${h}h`;
+    return `${h}h ${m}m`;
+}
+
+/**
+ * Encodes watched IDs into a shareable URL (?w=1,2,6).
+ */
+export function buildShareUrl(watchedIds) {
+    const url = new URL(window.location.href);
+    if (watchedIds.length > 0) {
+        url.searchParams.set("w", watchedIds.join(","));
+    } else {
+        url.searchParams.delete("w");
+    }
+    return url.toString();
+}
+
+/**
+ * Reads watched IDs from the current URL query string if present.
+ */
+export function parseWatchedFromUrl(validIds) {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("w");
+    if (!raw) return null;
+
+    const validSet = new Set(validIds);
+    return raw
+        .split(",")
+        .map((n) => Number(n))
+        .filter((n) => !Number.isNaN(n) && validSet.has(n));
+}
