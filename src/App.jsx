@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { track } from "@vercel/analytics";
+import { Analytics } from '@vercel/analytics/react';
 import {
   Clock,
   CheckCircle2,
@@ -159,7 +160,7 @@ export default function App() {
             <div className="min-w-0">
               <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono-hud text-[10px] font-bold tracking-[0.14em] text-emerald-300 uppercase">
                 <Radar className="h-3 w-3 text-sky-400" />
-                Avengers Initiative • 616
+                Avengers Initiative • Earth 616
               </div>
               <h1 className="font-display truncate text-2xl font-bold tracking-wide text-white uppercase sm:text-3xl">
                 Avengers:{" "}
@@ -700,6 +701,7 @@ function LoreCard({ item, onToggle }) {
           </li>
         ))}
       </ul>
+            <Analytics />
     </div>
   );
 }
