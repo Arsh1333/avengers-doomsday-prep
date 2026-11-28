@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { track } from "@vercel/analytics";
 import {
   Clock,
@@ -39,9 +39,11 @@ import AvengersEmblem from "./components/AvengersEmblem";
 import DoomsdayCountdown from "./components/DoomsdayCountdown";
 import { ScreenGuide, LoreFaq } from "./components/GuideAndFaq";
 import TrailerModal from "./components/TrailerModal";
+import IntroSplash from "./components/IntroSplash";
 
 const STORAGE_KEY = "doomsday_prep_watched_v1";
 const SETTINGS_STORAGE_KEY = "doomsday_prep_settings_v1";
+const INTRO_STORAGE_KEY = "doomsday_prep_seen_intro_v1";
 
 const TIER_STYLES = {
   essential: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
@@ -109,6 +111,26 @@ export default function App() {
   const [factionFilter, setFactionFilter] = useState("All");
   const [showShareModal, setShowShareModal] = useState(false);
   const [showTrailerModal, setShowTrailerModal] = useState(false);
+  const [showIntro, setShowIntro] = useState(() => {
+    try {
+      const reducedMotion = window.matchMedia?.(
+        "(prefers-reduced-motion: reduce)"
+      )?.matches;
+      if (reducedMotion) return false;
+      return !localStorage.getItem(INTRO_STORAGE_KEY);
+    } catch {
+      return false;
+    }
+  });
+
+  const handleIntroComplete = useCallback(() => {
+    try {
+      localStorage.setItem(INTRO_STORAGE_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+    setShowIntro(false);
+  }, []);
   const [mobilePresetsOpen, setMobilePresetsOpen] = useState(
     () => watchedIds.length === 0
   );
@@ -248,8 +270,11 @@ export default function App() {
         <header className="mb-5 flex flex-col gap-3.5 border-b border-slate-800/80 pb-5 sm:mb-7 sm:flex-row sm:items-center sm:justify-between sm:pb-6">
           <div className="flex items-center gap-3">
             <div className="relative shrink-0">
-              <div className="absolute inset-0 rounded-full bg-emerald-500/20 blur-md" />
-              <AvengersEmblem className="relative h-11 w-11 sm:h-13 sm:w-13" />
+              <div className="animate-hud-pulse-glow absolute inset-0 rounded-full bg-emerald-500/25 blur-md" />
+              <AvengersEmblem
+                animate
+                className="relative h-11 w-11 sm:h-13 sm:w-13"
+              />
             </div>
 
             <div className="min-w-0">
@@ -393,7 +418,7 @@ export default function App() {
               {/* Arc-Energy Progress Bar */}
               <div className="mb-2.5 h-2.5 w-full overflow-hidden rounded-full border border-slate-800 bg-slate-950/80">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-400 shadow-[0_0_12px_rgba(16,185,129,0.65)] transition-all duration-300"
+                  className="animate-arc-sweep h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-400 shadow-[0_0_12px_rgba(16,185,129,0.65)] transition-all duration-500 ease-out"
                   style={{ width: `${plan.readinessScore}%` }}
                 />
               </div>
@@ -651,7 +676,7 @@ export default function App() {
               )}
 
               {/* Tab Content */}
-              <main className="space-y-3">
+              <main key={activeTab} className="animate-hud-enter space-y-3">
                 {activeTab === "queue" && (
                   <>
                     {plan.watchQueue.length === 0 ? (
@@ -852,6 +877,8 @@ export default function App() {
       {showTrailerModal && (
         <TrailerModal onClose={() => setShowTrailerModal(false)} />
       )}
+
+      {showIntro && <IntroSplash onComplete={handleIntroComplete} />}
     </div>
   );
 }
@@ -871,10 +898,10 @@ function TitleRow({ item, watched, onToggle }) {
           onToggle(item.id);
         }
       }}
-      className={`cursor-pointer rounded-xl border p-3.5 transition sm:p-4 ${
+      className={`cursor-pointer rounded-xl border p-3.5 transition-all duration-150 active:scale-[0.995] sm:p-4 ${
         watched
           ? "border-emerald-500/20 bg-emerald-950/15 opacity-75"
-          : "border-slate-800/90 bg-slate-900/65 hover:border-sky-400/35 hover:bg-slate-900/95"
+          : "border-slate-800/90 bg-slate-900/65 hover:-translate-y-0.5 hover:border-sky-400/40 hover:bg-slate-900/95"
       }`}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -945,7 +972,7 @@ function TitleRow({ item, watched, onToggle }) {
       {showRecap && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="mt-3.5 border-t border-slate-800/90 pt-3 pl-2 sm:pl-8"
+          className="animate-hud-enter mt-3.5 border-t border-slate-800/90 pt-3 pl-2 sm:pl-8"
         >
           <p className="mb-1.5 font-mono-hud text-[10px] font-bold tracking-wider text-emerald-400 uppercase">
             30-Second Doomsday Refresher

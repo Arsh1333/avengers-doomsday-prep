@@ -255,7 +255,7 @@ export default function ReadinessCard({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/85 p-3 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="max-h-[92dvh] w-full max-w-md space-y-3.5 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-950 p-4 sm:p-5">
+      <div className="animate-modal-pop max-h-[92dvh] w-full max-w-md space-y-3.5 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-950 p-4 sm:p-5">
         {/* Modal Header */}
         <div className="flex items-center justify-between">
           <div>

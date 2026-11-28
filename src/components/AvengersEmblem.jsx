@@ -1,6 +1,9 @@
 import { useId } from "react";
 
-export default function AvengersEmblem({ className = "h-10 w-10" }) {
+export default function AvengersEmblem({
+  className = "h-10 w-10",
+  animate = false,
+}) {
   const uid = useId().replace(/:/g, "");
   const ringId = `av-ring-${uid}`;
   const letterId = `av-letter-${uid}`;
@@ -21,6 +24,7 @@ export default function AvengersEmblem({ className = "h-10 w-10" }) {
         strokeWidth="2.5"
         strokeDasharray="128 14"
         strokeLinecap="round"
+        className={animate ? "animate-emblem-spin" : undefined}
       />
       <circle
         cx="32"

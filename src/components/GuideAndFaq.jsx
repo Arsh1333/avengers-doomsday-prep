@@ -288,7 +288,7 @@ export function LoreFaq() {
                 </button>
 
                 {isOpen && (
-                  <div className="border-t border-slate-800 bg-slate-950/50 px-4 py-3.5 pl-4 text-sm leading-relaxed text-slate-300 sm:pl-10">
+                  <div className="animate-hud-enter border-t border-slate-800 bg-slate-950/50 px-4 py-3.5 pl-4 text-sm leading-relaxed text-slate-300 sm:pl-10">
                     {faq.answer}
                   </div>
                 )}

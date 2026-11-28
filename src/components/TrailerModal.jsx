@@ -22,7 +22,7 @@ export default function TrailerModal({ onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/85 p-3 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="w-full max-w-2xl space-y-3.5 rounded-2xl border border-slate-800 bg-slate-950 p-4 shadow-2xl sm:p-5">
+      <div className="animate-modal-pop w-full max-w-2xl space-y-3.5 rounded-2xl border border-slate-800 bg-slate-950 p-4 shadow-2xl sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">

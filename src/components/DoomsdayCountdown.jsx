@@ -31,7 +31,7 @@ export default function DoomsdayCountdown({
       className="hud-panel relative overflow-hidden rounded-2xl p-4 sm:p-5"
     >
       {/* Top tactical scanline accent */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent" />
+      <div className="animate-hud-pulse-glow pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/80 to-transparent" />
 
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex items-center gap-2">
@@ -68,7 +68,11 @@ export default function DoomsdayCountdown({
             {units.map((unit) => (
               <div
                 key={unit.label}
-                className="relative overflow-hidden rounded-xl border border-slate-700/60 bg-slate-950/75 px-1.5 py-3 text-center shadow-inner"
+                className={`relative overflow-hidden rounded-xl border bg-slate-950/75 px-1.5 py-3 text-center shadow-inner transition-colors ${
+                  unit.label === "SEC"
+                    ? "border-emerald-400/30 shadow-[0_0_18px_-6px_rgba(16,185,129,0.4)]"
+                    : "border-slate-700/60"
+                }`}
               >
                 {/* Corner HUD ticks */}
                 <span className="pointer-events-none absolute top-1.5 left-1.5 h-1.5 w-1.5 border-t border-l border-emerald-400/50" />
