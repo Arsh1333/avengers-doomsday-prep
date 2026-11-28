@@ -1,4 +1,4 @@
-# Doomsday Prep 🎬
+# Avengers-Doomsday Prep 🎬
 
 A zero-auth, mobile-first catch-up planner and readiness calculator for **Avengers: Doomsday** (releasing December 17 in India / December 18 globally).
 
