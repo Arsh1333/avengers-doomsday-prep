@@ -21,6 +21,7 @@ import {
   Layers,
   Tv,
   HelpCircle,
+  ExternalLink,
 } from "lucide-react";
 import { TITLES, PRESETS } from "./data/titles";
 import {
@@ -37,6 +38,7 @@ import ReadinessCard from "./components/ReadinessCard";
 import AvengersEmblem from "./components/AvengersEmblem";
 import DoomsdayCountdown from "./components/DoomsdayCountdown";
 import { ScreenGuide, LoreFaq } from "./components/GuideAndFaq";
+import TrailerModal from "./components/TrailerModal";
 
 const STORAGE_KEY = "doomsday_prep_watched_v1";
 const SETTINGS_STORAGE_KEY = "doomsday_prep_settings_v1";
@@ -106,6 +108,7 @@ export default function App() {
   const [queueView, setQueueView] = useState("schedule"); // "schedule" | "list"
   const [factionFilter, setFactionFilter] = useState("All");
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showTrailerModal, setShowTrailerModal] = useState(false);
   const [mobilePresetsOpen, setMobilePresetsOpen] = useState(
     () => watchedIds.length === 0
   );
@@ -776,6 +779,62 @@ export default function App() {
             </div>
           </div>
         </div>
+
+        {/* Stylistic Command Hub Footer */}
+        <footer className="mt-10 border-t border-slate-800/80 pt-6 pb-4">
+          <div className="hud-panel mx-auto max-w-xl rounded-2xl p-4 sm:px-5 sm:py-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="font-mono-hud text-[10px] font-bold tracking-[0.16em] text-slate-400 uppercase">
+                Mission Hub Links
+              </span>
+              <span className="font-mono-hud text-[10px] text-emerald-400/90">
+                AVENGERS: DOOMSDAY
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => {
+                  track("trailer_modal_opened");
+                  setShowTrailerModal(true);
+                }}
+                className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 active:scale-[0.98]"
+              >
+                <Play className="h-3.5 w-3.5 fill-emerald-400" />
+                Official Trailer
+              </button>
+
+              <a
+                href={
+                  releaseDate === "2026-12-17"
+                    ? "https://www.hotstar.com/"
+                    : "https://www.disneyplus.com/"
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track("stream_hub_clicked")}
+                className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-sky-400/50 hover:text-sky-300"
+              >
+                <Tv className="h-3.5 w-3.5 text-sky-400" />
+                <span>Stream Disney+ / Hotstar</span>
+                <ExternalLink className="h-3 w-3 opacity-60" />
+              </a>
+            </div>
+          </div>
+
+          <p className="mt-4 text-center text-xs text-slate-500">
+            Progress auto-saves locally • Missing a title?{" "}
+            <a
+              href="https://x.com/ArshPawar5"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-400 underline underline-offset-2 transition hover:text-emerald-400"
+            >
+              DM me on X
+            </a>
+          </p>
+        </footer>
       </div>
 
       {showShareModal && (
@@ -788,6 +847,10 @@ export default function App() {
           shareUrl={shareUrl}
           onClose={() => setShowShareModal(false)}
         />
+      )}
+
+      {showTrailerModal && (
+        <TrailerModal onClose={() => setShowTrailerModal(false)} />
       )}
     </div>
   );
