@@ -22,12 +22,14 @@ import {
   Tv,
   HelpCircle,
   ExternalLink,
+  Download,
 } from "lucide-react";
 import { TITLES, PRESETS } from "./data/titles";
 import {
   buildPlan,
   buildWatchSchedule,
   calculateReadiness,
+  exportScheduleToIcs,
   formatRuntime,
   buildShareUrl,
   parseWatchedFromUrl,
@@ -694,36 +696,56 @@ export default function App() {
                       </div>
                     ) : (
                       <>
-                        {/* Schedule vs List Toggle */}
+                        {/* Schedule vs List Toggle + .ics Export */}
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                           <p className="text-xs text-slate-400">
                             {queueView === "schedule"
                               ? `Auto-paced from ${currentDay.toLocaleDateString("en-US", { month: "short", day: "numeric" })} until release eve`
                               : "Ordered by priority and story chronology"}
                           </p>
-                          <div className="inline-flex rounded-lg border border-slate-800 bg-slate-900/90 p-0.5">
+                          <div className="flex items-center gap-2">
                             <button
-                              onClick={() => setQueueView("schedule")}
-                              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                                queueView === "schedule"
-                                  ? "bg-emerald-500/20 text-emerald-300"
-                                  : "text-slate-400 hover:text-slate-200"
-                              }`}
+                              type="button"
+                              onClick={() => {
+                                track("schedule_ics_exported", {
+                                  count: plan.watchQueue.length,
+                                });
+                                exportScheduleToIcs(
+                                  plan.watchQueue,
+                                  releaseDate,
+                                  currentDay
+                                );
+                              }}
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-emerald-400/50 hover:text-emerald-300 active:scale-[0.98]"
                             >
-                              <Calendar className="h-3.5 w-3.5" />
-                              Schedule
+                              <Download className="h-3.5 w-3.5 text-emerald-400" />
+                              Export .ics
                             </button>
-                            <button
-                              onClick={() => setQueueView("list")}
-                              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                                queueView === "list"
-                                  ? "bg-emerald-500/20 text-emerald-300"
-                                  : "text-slate-400 hover:text-slate-200"
-                              }`}
-                            >
-                              <List className="h-3.5 w-3.5" />
-                              List
-                            </button>
+
+                            <div className="inline-flex rounded-lg border border-slate-800 bg-slate-900/90 p-0.5">
+                              <button
+                                onClick={() => setQueueView("schedule")}
+                                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                                  queueView === "schedule"
+                                    ? "bg-emerald-500/20 text-emerald-300"
+                                    : "text-slate-400 hover:text-slate-200"
+                                }`}
+                              >
+                                <Calendar className="h-3.5 w-3.5" />
+                                Schedule
+                              </button>
+                              <button
+                                onClick={() => setQueueView("list")}
+                                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                                  queueView === "list"
+                                    ? "bg-emerald-500/20 text-emerald-300"
+                                    : "text-slate-400 hover:text-slate-200"
+                                }`}
+                              >
+                                <List className="h-3.5 w-3.5" />
+                                List
+                              </button>
+                            </div>
                           </div>
                         </div>
 
@@ -847,18 +869,6 @@ export default function App() {
               </a>
             </div>
           </div>
-
-          <p className="mt-4 text-center text-xs text-slate-500">
-            Progress auto-saves locally • Missing a title?{" "}
-            <a
-              href="https://x.com/ArshPawar5"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-slate-400 underline underline-offset-2 transition hover:text-emerald-400"
-            >
-              DM me on X
-            </a>
-          </p>
         </footer>
       </div>
 

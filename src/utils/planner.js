@@ -209,3 +209,67 @@ export function buildWatchSchedule(watchQueue, releaseDateStr = "2026-12-17", no
         };
     });
 }
+
+function formatIcsDate(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}${month}${day}`;
+}
+
+/**
+ * Generates an RFC 5545 all-day .ics calendar string for the current watchQueue.
+ */
+export function generateScheduleIcs(watchQueue, releaseDateStr = "2026-12-17", now = new Date()) {
+    if (!watchQueue.length) return "";
+
+    const daysLeft = getDaysUntilRelease(releaseDateStr, now);
+    const usableDays = Math.max(1, daysLeft - 1);
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const dtStamp = new Date(now).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+
+    const events = watchQueue.map((item, index) => {
+        const dayOffset = Math.floor((index * usableDays) / watchQueue.length);
+        const start = new Date(today);
+        start.setDate(today.getDate() + dayOffset);
+
+        const end = new Date(start);
+        end.setDate(start.getDate() + 1);
+
+        return [
+            "BEGIN:VEVENT",
+            `UID:doomsday-prep-${item.id}-${formatIcsDate(start)}@doomsdayprep`,
+            `DTSTAMP:${dtStamp}`,
+            `DTSTART;VALUE=DATE:${formatIcsDate(start)}`,
+            `DTEND;VALUE=DATE:${formatIcsDate(end)}`,
+            `SUMMARY:Watch: ${item.title} (Doomsday Prep)`,
+            `DESCRIPTION:${item.faction} • ${formatRuntime(item.runtimeMins)} — Avengers: Doomsday catch-up`,
+            "END:VEVENT",
+        ].join("\r\n");
+    });
+
+    return [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Doomsday Prep//Watch Schedule//EN",
+        ...events,
+        "END:VCALENDAR",
+    ].join("\r\n");
+}
+
+/**
+ * Downloads the current watchQueue as an all-day .ics calendar file.
+ */
+export function exportScheduleToIcs(watchQueue, releaseDateStr = "2026-12-17", now = new Date()) {
+    const icsContent = generateScheduleIcs(watchQueue, releaseDateStr, now);
+    if (!icsContent) return;
+
+    const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "doomsday-watch-schedule.ics";
+    link.click();
+    URL.revokeObjectURL(url);
+}
