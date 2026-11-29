@@ -11,8 +11,8 @@ const TRAILERS = [
   {
     id: "official",
     label: "Official Trailer",
-    videoId: "f17J3AXVK5w",
-    url: "https://www.youtube.com/watch?v=f17J3AXVK5w",
+    videoId: "irVNGjRFZGk",
+    url: "https://www.youtube.com/watch?v=irVNGjRFZGk",
   },
 ];
 

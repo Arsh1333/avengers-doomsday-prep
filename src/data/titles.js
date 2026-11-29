@@ -255,6 +255,62 @@ export const TITLES = [
             "Introduces John Walker (U.S. Agent) and Valentina Allegra de Fontaine.",
             "Bridges Endgame directly into Brave New World and Thunderbolts*."
         ]
+    },
+    {
+        id: 19,
+        title: "X-Men",
+        year: 2000,
+        type: "movie",
+        runtimeMins: 104,
+        tier: "optional",
+        faction: "X-Men",
+        recap: [
+            "Introduces Logan (Wolverine), Rogue, Professor Charles Xavier, Magneto, Cyclops, Storm, and Jean Grey.",
+            "Establishes Xavier's School for Gifted Youngsters and Magneto's Brotherhood of Mutants.",
+            "Origin point for the legacy Earth-10005 X-Men cast returning in Doomsday."
+        ]
+    },
+    {
+        id: 20,
+        title: "Captain America: The First Avenger",
+        year: 2011,
+        type: "movie",
+        runtimeMins: 124,
+        tier: "high",
+        faction: "Avengers",
+        recap: [
+            "Establishes Steve Rogers' World War II origin, Peggy Carter, Bucky Barnes, and the Super Soldier Serum.",
+            "Introduces the Tesseract (Space Stone) and HYDRA's cosmic weapon ambitions.",
+            "Key emotional context for Steve Rogers' legacy and Peggy's timeline."
+        ]
+    },
+    {
+        id: 21,
+        title: "Marvel's The Avengers",
+        year: 2012,
+        type: "movie",
+        runtimeMins: 143,
+        tier: "high",
+        faction: "Avengers",
+        recap: [
+            "Unites Iron Man, Captain America, Thor, Hulk, Black Widow, and Hawkeye against Loki's Chitauri invasion in New York.",
+            "Showcases the core team dynamic—and introduces the Battle of New York that later splits Loki's timeline in Endgame.",
+            "Sets the benchmark for what an Avengers-level threat requires."
+        ]
+    },
+    {
+        id: 22,
+        title: "VisionQuest",
+        year: 2026,
+        type: "series",
+        runtimeMins: 428,
+        tier: "high",
+        faction: "Avengers",
+        recap: [
+            "Follows White Vision in hiding as he pieces together his identity from embedded AI fragments—including J.A.R.V.I.S., F.R.I.D.A.Y., and a returning Ultron.",
+            "Reunites White Vision with Tommy Maximoff (Speed) and Billy Maximoff (Wiccan) while resolving the Ultron threat.",
+            "Post-credits scene directly bridges to Avengers: Doomsday as a mysterious figure awakens Wanda Maximoff at Mount Wundagore."
+        ]
     }
 ];
 
@@ -263,13 +319,13 @@ export const PRESETS = [
         id: "endgame",
         label: "Stopped after Endgame",
         description: "Saw the Infinity Saga, missed Phase 4–5",
-        watchedIds: [1, 2, 14, 17]
+        watchedIds: [1, 2, 14, 17, 19, 20, 21]
     },
     {
         id: "movies-only",
         label: "Movies only (Skipped Disney+)",
         description: "Caught the big theatrical releases, skipped the shows",
-        watchedIds: [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17]
+        watchedIds: [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 20, 21]
     },
     {
         id: "fresh",
